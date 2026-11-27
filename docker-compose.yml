@@ -1,0 +1,52 @@
+name: siru
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports: ["55432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: ./db
+    env_file: .env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["python", "migrate.py", "up"]
+
+  mock-siru-api:
+    build: ./mock_siru_api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://siru_platform:${PLATFORM_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+    ports: ["8081:8081"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8081/health')"]
+      interval: 3s
+      retries: 20
+
+  ai-service:
+    build: ./ai_service
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://siru_concierge:${CONCIERGE_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+      MOCK_API_URL: http://mock-siru-api:8081
+    ports: ["8080:8080"]
+    volumes: ["./docs:/app/docs"]
+    depends_on:
+      mock-siru-api: { condition: service_healthy }
+
+volumes:
+  pgdata:

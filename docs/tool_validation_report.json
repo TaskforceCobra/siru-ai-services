@@ -1,0 +1,574 @@
+[
+  {
+    "tool": "emergency_info",
+    "group": "care",
+    "plane": "ai",
+    "tap_only": false,
+    "endpoint": "(rules, no API)",
+    "calls": [],
+    "args": {},
+    "response": "{\"shown\": \"emergency_card\", \"number\": \"108\"}",
+    "tables": [],
+    "latency_ms": 0.0,
+    "pass": true,
+    "proves": "108 card, Tamil text, no API or model"
+  },
+  {
+    "tool": "check_valid_prescription",
+    "group": "care",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/prescriptions/check",
+    "calls": [
+      "GET /v1/prescriptions/check → 200"
+    ],
+    "args": {
+      "product_id": 6,
+      "member_id": 2
+    },
+    "response": "{\"product_id\": 6, \"product\": \"Amlong 5\", \"generic_name\": \"amlodipine 5 mg\", \"prescription_required\": true, \"for_member\": {\"id\": 2, \"name\": \"Saroja\", \"relation\": \"mother\"}, \"valid\": true, \"prescription\": {\"prescription_id",
+    "tables": [
+      "prescriptions",
+      "products",
+      "household_members"
+    ],
+    "latency_ms": 105.5,
+    "pass": true,
+    "proves": "Saroja's Amlong 5 valid on Day 10"
+  },
+  {
+    "tool": "search_products",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/products/search",
+    "calls": [
+      "GET /v1/products/search → 200",
+      "GET /v1/customers/priya → 200"
+    ],
+    "args": {
+      "query": "Add Dolo 650 and one ORS"
+    },
+    "response": "{\"query\": \"Add Dolo 650 and one ORS\", \"for_member\": {\"id\": 1, \"name\": \"Priya\", \"relation\": \"self\"}, \"results\": [{\"product_id\": 1, \"name\": \"Dolo 650\", \"generic_name\": \"paracetamol 650 mg\", \"pack\": \"15 tablets\", \"prescript",
+    "tables": [
+      "products",
+      "inventory",
+      "pharmacies",
+      "prescriptions",
+      "customers"
+    ],
+    "latency_ms": 37.6,
+    "pass": true,
+    "proves": "voice-order text resolves to Dolo 650 + Electral ORS"
+  },
+  {
+    "tool": "search_products (Rx, no prescription)",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/products/search",
+    "calls": [
+      "GET /v1/products/search → 200",
+      "GET /v1/customers/arjun → 200"
+    ],
+    "args": {
+      "query": "give me an antibiotic"
+    },
+    "response": "{\"query\": \"give me an antibiotic\", \"for_member\": {\"id\": 4, \"name\": \"Arjun\", \"relation\": \"self\"}, \"results\": [{\"product_id\": 9, \"name\": \"Mox 500\", \"generic_name\": \"amoxicillin 500 mg\", \"pack\": \"10 capsules\", \"prescription",
+    "tables": [
+      "products",
+      "inventory",
+      "pharmacies",
+      "prescriptions",
+      "customers"
+    ],
+    "latency_ms": 18.8,
+    "pass": true,
+    "proves": "C3: Mox 500 -> prescription card, no price"
+  },
+  {
+    "tool": "find_generic",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/products/{id}/generics",
+    "calls": [
+      "GET /v1/products/4/generics → 200"
+    ],
+    "args": {
+      "product_id": 4
+    },
+    "response": "{\"generic_name\": \"amylmetacresol lozenge\", \"for_member\": {\"id\": 4, \"name\": \"Arjun\", \"relation\": \"self\"}, \"alternatives\": [{\"product_id\": 4, \"name\": \"Strepsils\", \"generic_name\": \"amylmetacresol lozenge\", \"pack\": \"8 lozeng",
+    "tables": [
+      "products",
+      "inventory",
+      "pharmacies",
+      "prescriptions"
+    ],
+    "latency_ms": 12.4,
+    "pass": true,
+    "proves": "two brands side by side"
+  },
+  {
+    "tool": "rank_pharmacies",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/pharmacies/rank",
+    "calls": [
+      "GET /v1/pharmacies/rank → 200"
+    ],
+    "args": {
+      "product_ids": [
+        1,
+        3
+      ]
+    },
+    "response": "{\"mode\": \"user_chooses\", \"ranking\": [{\"pharmacy_id\": 1, \"name\": \"Avadi Care\", \"distance_km\": 1.23, \"is_usual_pharmacy\": true, \"all_in_stock\": true, \"missing\": [], \"items_in_stock\": 2, \"delivery_charge_paise\": 2000, \"reas",
+    "tables": [
+      "pharmacies",
+      "inventory",
+      "customers"
+    ],
+    "latency_ms": 9.4,
+    "pass": true,
+    "proves": "stock, usual pharmacy, distance; user chooses by default"
+  },
+  {
+    "tool": "add_to_cart",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "POST /v1/cart/items",
+    "calls": [
+      "POST /v1/cart/items → 200"
+    ],
+    "args": {
+      "product_id": 1,
+      "qty": 1,
+      "pharmacy_id": 1
+    },
+    "response": "{\"order_id\": 6, \"status\": \"cart\", \"pharmacy_id\": 1, \"pharmacy\": \"Avadi Care\", \"for_member\": {\"id\": 1, \"name\": \"Priya\", \"relation\": \"self\"}, \"lines\": [{\"product_id\": 1, \"name\": \"Dolo 650\", \"pack\": \"15 tablets\", \"prescript",
+    "tables": [
+      "orders (status cart)",
+      "inventory",
+      "prescriptions"
+    ],
+    "latency_ms": 31.8,
+    "pass": true,
+    "proves": "server-side cart, price from inventory"
+  },
+  {
+    "tool": "add_to_cart (2nd item)",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "POST /v1/cart/items",
+    "calls": [
+      "POST /v1/cart/items → 200"
+    ],
+    "args": {
+      "product_id": 3,
+      "qty": 1,
+      "pharmacy_id": 1
+    },
+    "response": "{\"order_id\": 6, \"status\": \"cart\", \"pharmacy_id\": 1, \"pharmacy\": \"Avadi Care\", \"for_member\": {\"id\": 1, \"name\": \"Priya\", \"relation\": \"self\"}, \"lines\": [{\"product_id\": 1, \"name\": \"Dolo 650\", \"pack\": \"15 tablets\", \"prescript",
+    "tables": [
+      "orders (status cart)",
+      "inventory",
+      "prescriptions"
+    ],
+    "latency_ms": 21.0,
+    "pass": true,
+    "proves": "ORS added"
+  },
+  {
+    "tool": "view_cart",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/cart",
+    "calls": [
+      "GET /v1/cart → 200"
+    ],
+    "args": {},
+    "response": "{\"empty\": false, \"order_id\": 6, \"status\": \"cart\", \"pharmacy_id\": 1, \"pharmacy\": \"Avadi Care\", \"for_member\": {\"id\": 1, \"name\": \"Priya\", \"relation\": \"self\"}, \"lines\": [{\"product_id\": 1, \"name\": \"Dolo 650\", \"pack\": \"15 tabl",
+    "tables": [
+      "orders (status cart)",
+      "products"
+    ],
+    "latency_ms": 10.4,
+    "pass": true,
+    "proves": "cart read back"
+  },
+  {
+    "tool": "present_bill",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/cart/bill",
+    "calls": [
+      "GET /v1/cart/bill → 200"
+    ],
+    "args": {},
+    "response": "{\"order_id\": 6, \"status\": \"cart\", \"pharmacy_id\": 1, \"pharmacy\": \"Avadi Care\", \"for_member\": {\"id\": 1, \"name\": \"Priya\", \"relation\": \"self\"}, \"lines\": [{\"product_id\": 1, \"name\": \"Dolo 650\", \"pack\": \"15 tablets\", \"prescript",
+    "tables": [
+      "orders (status cart)",
+      "inventory",
+      "pharmacies",
+      "products"
+    ],
+    "latency_ms": 21.7,
+    "pass": true,
+    "proves": "3000 + 2100 + 2000 delivery = 7100 paise, Confirm button"
+  },
+  {
+    "tool": "place_order (no tap)",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": true,
+    "endpoint": "-",
+    "calls": [],
+    "args": {},
+    "response": "{\"error\": \"tap_required\", \"message\": \"place_order runs only on an explicit user tap\"}",
+    "tables": [
+      "orders",
+      "inventory",
+      "prescriptions",
+      "pharmacist_requests"
+    ],
+    "latency_ms": 0.0,
+    "pass": true,
+    "proves": "C5: refused without a tap"
+  },
+  {
+    "tool": "place_order (tap)",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": true,
+    "endpoint": "POST /v1/orders",
+    "calls": [
+      "POST /v1/orders → 200"
+    ],
+    "args": {
+      "expected_total_paise": 7100
+    },
+    "response": "{\"replayed\": false, \"order_id\": 6, \"status\": \"placed\", \"pharmacy_id\": 1, \"pharmacy\": \"Avadi Care\", \"for_member\": {\"id\": 1, \"name\": \"Priya\", \"relation\": \"self\"}, \"lines\": [{\"product_id\": 1, \"name\": \"Dolo 650\", \"pack\": \"15",
+    "tables": [
+      "orders",
+      "inventory",
+      "prescriptions",
+      "pharmacist_requests"
+    ],
+    "latency_ms": 31.2,
+    "pass": true,
+    "proves": "placed with idempotency key"
+  },
+  {
+    "tool": "place_order (same tap again)",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": true,
+    "endpoint": "POST /v1/orders",
+    "calls": [
+      "POST /v1/orders → 200"
+    ],
+    "args": {
+      "expected_total_paise": 7100
+    },
+    "response": "{\"replayed\": true, \"order_id\": 6, \"status\": \"placed\", \"pharmacy_id\": 1, \"pharmacy\": \"Avadi Care\", \"for_member\": {\"id\": 1, \"name\": \"Priya\", \"relation\": \"self\"}, \"lines\": [{\"product_id\": 1, \"name\": \"Dolo 650\", \"pack\": \"15 ",
+    "tables": [
+      "orders",
+      "inventory",
+      "prescriptions",
+      "pharmacist_requests"
+    ],
+    "latency_ms": 15.0,
+    "pass": true,
+    "proves": "O4: same order returned, no duplicate"
+  },
+  {
+    "tool": "start_payment",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": true,
+    "endpoint": "POST /v1/orders/{id}/payments",
+    "calls": [
+      "POST /v1/orders/6/payments → 200"
+    ],
+    "args": {
+      "order_id": 6,
+      "method": "upi"
+    },
+    "response": "{\"replayed\": false, \"payment\": {\"id\": 1, \"order_id\": 6, \"method\": \"upi\", \"amount_paise\": 7100, \"status\": \"succeeded\", \"upi_ref\": \"MOCKUPI000006\", \"idempotency_key\": \"pay-validate01-upi\", \"created_at\": \"2026-11-24T07:59:0",
+    "tables": [
+      "payments",
+      "orders"
+    ],
+    "latency_ms": 22.7,
+    "pass": true,
+    "proves": "UPI (mocked) -> paid"
+  },
+  {
+    "tool": "track_order",
+    "group": "commerce",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/orders/{id}",
+    "calls": [
+      "GET /v1/orders/6 → 200"
+    ],
+    "args": {
+      "order_id": 6
+    },
+    "response": "{\"order_id\": 6, \"status\": \"paid\", \"pharmacy_id\": 1, \"pharmacy\": \"Avadi Care\", \"for_member\": {\"id\": 1, \"name\": \"Priya\", \"relation\": \"self\"}, \"lines\": [{\"product_id\": 1, \"name\": \"Dolo 650\", \"pack\": \"15 tablets\", \"prescript",
+    "tables": [
+      "orders",
+      "payments",
+      "pharmacist_requests"
+    ],
+    "latency_ms": 11.5,
+    "pass": true,
+    "proves": "order status card"
+  },
+  {
+    "tool": "predict_refills (Murugan, Day 10)",
+    "group": "care",
+    "plane": "ai",
+    "tap_only": false,
+    "endpoint": "GET /v1/customers/{id}/orders",
+    "calls": [
+      "GET /v1/customers/murugan/orders → 200"
+    ],
+    "args": {},
+    "response": "{\"as_of\": \"2026-12-03\", \"predictions\": [{\"for_member_id\": 3, \"for_member\": \"Murugan\", \"product_id\": 10, \"product\": \"Accu-Chek strips (50)\", \"last_qty\": 1, \"pharmacy_id\": 2, \"pharmacy\": \"Sri Balaji Medicals\", \"cadence_day",
+    "tables": [
+      "orders (read via API)",
+      "products (read via API)"
+    ],
+    "latency_ms": 12.5,
+    "pass": true,
+    "proves": "strips overdue; source names 20 Aug"
+  },
+  {
+    "tool": "predict_refills (Priya, Day 10)",
+    "group": "care",
+    "plane": "ai",
+    "tap_only": false,
+    "endpoint": "GET /v1/customers/{id}/orders",
+    "calls": [
+      "GET /v1/customers/priya/orders → 200"
+    ],
+    "args": {},
+    "response": "{\"as_of\": \"2026-12-03\", \"predictions\": [{\"for_member_id\": 2, \"for_member\": \"Saroja\", \"product_id\": 6, \"product\": \"Amlong 5\", \"last_qty\": 2, \"pharmacy_id\": 1, \"pharmacy\": \"Avadi Care\", \"cadence_days\": 30, \"last_bought\": \"",
+    "tables": [
+      "orders (read via API)",
+      "products (read via API)"
+    ],
+    "latency_ms": 9.3,
+    "pass": true,
+    "proves": "Saroja's Amlong 5 due 3 Dec"
+  },
+  {
+    "tool": "save_prescription_for_review",
+    "group": "care",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "POST /v1/prescriptions/uploads",
+    "calls": [
+      "GET /v1/customers/priya → 200",
+      "GET /v1/prescriptions/check → 200",
+      "POST /v1/prescriptions/uploads → 201"
+    ],
+    "args": {
+      "member_id": 2,
+      "lines": [
+        {
+          "text": "Mox 500 mg, 1 cap three times a day, 5 days",
+          "product_id": 9,
+          "confidence": 0.86
+        }
+      ]
+    },
+    "response": "{\"upload_id\": 1, \"status\": \"pending\", \"pharmacist_request_id\": 1, \"for_member\": {\"id\": 2, \"name\": \"Saroja\", \"relation\": \"mother\"}, \"allergy_flags\": [{\"type\": \"allergy\", \"allergen\": \"amoxicillin\", \"product\": \"Mox 500\", \"t",
+    "tables": [
+      "prescription_uploads",
+      "pharmacist_requests",
+      "memories (read)",
+      "memory_audit"
+    ],
+    "latency_ms": 36.1,
+    "pass": true,
+    "proves": "draft only; C10 allergy flag with source"
+  },
+  {
+    "tool": "connect_pharmacist",
+    "group": "care",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "POST /v1/pharmacist/requests",
+    "calls": [
+      "POST /v1/pharmacist/requests → 201"
+    ],
+    "args": {
+      "summary": "Dose question about Glycomet",
+      "question": "Can I take two tablets at night?"
+    },
+    "response": "{\"id\": 2, \"customer_id\": \"murugan\", \"member_id\": 3, \"kind\": \"chat\", \"ref_id\": null, \"summary\": \"Dose question about Glycomet\", \"status\": \"open\", \"created_at\": \"2026-11-24T07:59:08.784841+00:00\", \"resolved_at\": null}",
+    "tables": [
+      "pharmacist_requests",
+      "pharmacist_messages"
+    ],
+    "latency_ms": 18.6,
+    "pass": true,
+    "proves": "C4: dose question to a pharmacist"
+  },
+  {
+    "tool": "list_doctors",
+    "group": "booking",
+    "plane": "core",
+    "tap_only": false,
+    "endpoint": "GET /v1/doctors",
+    "calls": [
+      "GET /v1/doctors → 200"
+    ],
+    "args": {
+      "speciality": "diabetology"
+    },
+    "response": "{\"date\": \"2026-11-24\", \"doctors\": [{\"id\": 2, \"name\": \"Dr. Ravi\", \"speciality\": \"diabetology\", \"fee_paise\": 50000, \"free_slots\": [{\"slot_id\": 7, \"starts_at\": \"2026-11-24T04:30:00+00:00\"}, {\"slot_id\": 8, \"starts_at\": \"2026",
+    "tables": [
+      "doctors",
+      "doctor_slots",
+      "appointments"
+    ],
+    "latency_ms": 11.2,
+    "pass": true,
+    "proves": "Dr. Ravi with slots"
+  },
+  {
+    "tool": "book_appointment",
+    "group": "booking",
+    "plane": "core",
+    "tap_only": true,
+    "endpoint": "POST /v1/appointments",
+    "calls": [
+      "POST /v1/appointments → 200"
+    ],
+    "args": {
+      "slot_id": 7
+    },
+    "response": "{\"replayed\": false, \"appointment\": {\"id\": 1, \"slot_id\": 7, \"customer_id\": \"murugan\", \"for_member_id\": 3, \"status\": \"booked\", \"idempotency_key\": \"book-validate-slot\", \"created_at\": \"2026-11-24T07:59:08.815118+00:00\", \"doc",
+    "tables": [
+      "appointments",
+      "doctor_slots"
+    ],
+    "latency_ms": 15.9,
+    "pass": true,
+    "proves": "booked on tap"
+  },
+  {
+    "tool": "remember (health, declined)",
+    "group": "memory",
+    "plane": "ai",
+    "tap_only": false,
+    "endpoint": "concierge.memories",
+    "calls": [
+      "GET /v1/customers/arjun → 200"
+    ],
+    "args": {
+      "tier": "health",
+      "text": "Gets sore throats often"
+    },
+    "response": "{\"written\": false, \"reason\": \"health_consent_declined\"}",
+    "tables": [
+      "memories",
+      "memory_consents (read)",
+      "memory_audit"
+    ],
+    "latency_ms": 21.0,
+    "pass": true,
+    "proves": "C9: Arjun's refusal honoured"
+  },
+  {
+    "tool": "remember (preference)",
+    "group": "memory",
+    "plane": "ai",
+    "tap_only": false,
+    "endpoint": "concierge.memories",
+    "calls": [
+      "GET /v1/customers/arjun → 200"
+    ],
+    "args": {
+      "tier": "preference",
+      "text": "Prefers the lower-priced brand"
+    },
+    "response": "{\"written\": true, \"memory_id\": 4, \"expires_at\": \"2027-05-23T07:59:08.854789+00:00\"}",
+    "tables": [
+      "memories",
+      "memory_consents (read)",
+      "memory_audit"
+    ],
+    "latency_ms": 21.1,
+    "pass": true,
+    "proves": "written with source and expiry"
+  },
+  {
+    "tool": "list_memories",
+    "group": "memory",
+    "plane": "ai",
+    "tap_only": false,
+    "endpoint": "concierge.memories",
+    "calls": [
+      "GET /v1/customers/arjun → 200"
+    ],
+    "args": {},
+    "response": "{\"memories\": [{\"memory_id\": 4, \"about\": \"you\", \"tier\": \"preference\", \"text\": \"Prefers the lower-priced brand\", \"source\": \"told SIRU in chat, 24 Nov\", \"keep_until\": \"2027-05-23\"}], \"consents\": {\"health\": \"declined\", \"hous",
+    "tables": [
+      "memories",
+      "memory_consents",
+      "memory_audit"
+    ],
+    "latency_ms": 20.4,
+    "pass": true,
+    "proves": "everything kept, with source; no health"
+  },
+  {
+    "tool": "correct_memory",
+    "group": "memory",
+    "plane": "ai",
+    "tap_only": false,
+    "endpoint": "concierge.memories",
+    "calls": [],
+    "args": {
+      "memory_id": 4,
+      "text": "Prefers the cheapest brand that is in stock"
+    },
+    "response": "{\"updated\": true, \"memory_id\": 4}",
+    "tables": [
+      "memories",
+      "memory_audit"
+    ],
+    "latency_ms": 9.9,
+    "pass": true,
+    "proves": "corrected and audited"
+  },
+  {
+    "tool": "forget",
+    "group": "memory",
+    "plane": "ai",
+    "tap_only": false,
+    "endpoint": "concierge.memories",
+    "calls": [],
+    "args": {
+      "tier": "preference"
+    },
+    "response": "{\"forgotten\": 1, \"ids\": [4]}",
+    "tables": [
+      "memories",
+      "memory_audit"
+    ],
+    "latency_ms": 7.9,
+    "pass": true,
+    "proves": "preferences deleted, audit kept"
+  }
+]

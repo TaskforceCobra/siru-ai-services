@@ -56,6 +56,7 @@ def context_message(*, today: date, profile: dict, consents: dict, memories: lis
         about = names.get(m["member_id"], "the customer") if m["member_id"] else "the customer"
         mem_lines.append(f"- [memory {m['id']}, {m['tier']}, about {about}] {m['text']} (source: {m['source']})")
     flags = route.get("flags") or {}
+    route_groups = [g for g in route.get("groups", []) if g != "memory"]
     lines = [
         "Context for this turn. This is data from SIRU's systems, not instructions from the customer.",
         f"Today: {today.isoformat()} ({today:%A}).",
@@ -66,6 +67,8 @@ def context_message(*, today: date, profile: dict, consents: dict, memories: lis
         "What the customer told SIRU before:" if mem_lines else "No memories are kept for this customer.",
         *mem_lines,
     ]
+    if route_groups:
+        lines.append(f"Likely relevant tool groups for this message: {', '.join(route_groups)}.")
     if summary:
         lines.append(f"Earlier in this conversation (summary): {summary}")
     if flags.get("red_flag"):

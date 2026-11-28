@@ -501,7 +501,10 @@ class TurnRunner:
 
     async def agent_loop(self, route: Route, start_step: int = 0):
         groups = sorted(set(route.groups) | {"memory"})
-        tools = [dict(t, eager_input_streaming=True) for t in model_tools(groups)]
+        # Preserved thinking binds each thinking block to the exact system + tools + earlier messages, so the
+        # tool list must be identical on every turn: always send every group in registry order. The route's
+        # groups are passed to the model as a hint in the turn context instead (and keep the cache warm).
+        tools = [dict(t, eager_input_streaming=True) for t in model_tools(None)]
         tools[-1] = dict(tools[-1], cache_control={"type": "ephemeral"})
         system = [{"type": "text", "text": prompts.SYSTEM, "cache_control": {"type": "ephemeral"}}]
         await self.emit("agent", {"agent": "concierge", "tool_groups": groups, "tools": [t["name"] for t in tools],

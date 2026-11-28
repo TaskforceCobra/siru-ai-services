@@ -18,6 +18,8 @@ PRICES = {
     "claude-haiku-5-5":  (0.10, 0.50, 0.01, 0.125),
 }
 SERVER_FALLBACK_BETA = "server-side-fallback-2026-07-01"
+# When history is deliberately shortened (window summarisation), drop stale thinking blocks instead of failing.
+THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01"
 
 _client: anthropic.AsyncAnthropic | None = None
 
@@ -82,7 +84,9 @@ async def stream_message(*, system: list, tools: list, messages: list, on_text, 
         kwargs = dict(model=model, max_tokens=max_tokens, system=system, tools=tools, messages=messages,
                       output_config={"effort": effort})
         if model in ("claude-opus-5-5", "claude-sonnet-5-5"):
-            kwargs.update(betas=[SERVER_FALLBACK_BETA], fallbacks="default")
+            kwargs.update(betas=[SERVER_FALLBACK_BETA, THINKING_BINDING_BETA], fallbacks="default",
+                          thinking={"type": "adaptive",
+                                    "block_binding": {"prefix_mismatch_behavior": "drop_block"}})
         try:
             async with client().beta.messages.stream(**kwargs) as stream:
                 async for event in stream:

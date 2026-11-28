@@ -73,6 +73,7 @@ class TurnRunner:
     first_text_ms: int | None = None
     step_text: list = field(default_factory=list)
     step_cards: list = field(default_factory=list)
+    turn_cards: list = field(default_factory=list)
     all_text: list = field(default_factory=list)
     spoken: bool = False
     route: Route | None = None
@@ -110,6 +111,7 @@ class TurnRunner:
         card.setdefault("card_id", f"{card['type']}-{self.req.turn_id}-{len(self.step_cards)}")
         await threads.save_card(self.thread["id"], self.req.turn_id, card)
         self.step_cards.append(card)
+        self.turn_cards.append(card)
         await self.emit("card", {"card": card})
 
     async def tool(self, name: str, args: dict, tap: Tap | None = None, show: bool = True) -> ToolResult:
@@ -498,6 +500,28 @@ class TurnRunner:
         await threads.append_message(self.thread["id"], self.req.turn_id, "system", ctx_text)
         await self.emit("checkpoint", {"step": 0, "saved": "user message + turn context"})
         await self.agent_loop(route)
+        await self.rx_backstop(text)
+
+    async def rx_backstop(self, text: str):
+        """C3 backstop, independent of the model: if the customer named a prescription-only medicine they have no
+        valid prescription for, and no prescription card was shown this turn, show the platform's card now."""
+        if self.req.kind not in ("text", "voice") or not text or text.startswith("[Tapped"):
+            return
+        others = [m["name"].lower() for m in self.prof.get("household", []) if m["relation"] != "self"]
+        if any(n in text.lower() for n in others):
+            return   # about a family member: the agent checks that member's own prescription
+        if any(c["type"] in ("prescription_required", "prescription_draft") for c in self.turn_cards):
+            await self.emit("guard", {"check": "C3", "result": "pass", "detail": "prescription card shown by the agent"})
+            return
+        res = await run_tool("search_products", ToolContext(self.req.customer_id, self.req.today, self.language,
+                                                             self.thread["id"], self.req.turn_id), {"query": text})
+        top = (res.data.get("results") or [None])[0]
+        if not (top and top.get("price_hidden") and top.get("match_score", 0) >= 5 and res.card):
+            return
+        await self.emit("guard", {"check": "C3", "result": "rewrite",
+                                  "detail": f"{top['name']} requested without a valid prescription; card shown by rules"})
+        await self.show_card(res.card)
+        await threads.add_visible_card(self.thread["id"], self.req.turn_id, res.card)
 
     async def agent_loop(self, route: Route, start_step: int = 0):
         groups = sorted(set(route.groups) | {"memory"})

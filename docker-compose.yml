@@ -26,6 +26,7 @@ services:
 
   mock-siru-api:
     build: ./mock_siru_api
+    restart: unless-stopped
     env_file: .env
     environment:
       DATABASE_URL: postgresql://siru_platform:${PLATFORM_DB_PASSWORD}@db:5432/${POSTGRES_DB}
@@ -39,6 +40,7 @@ services:
 
   ai-service:
     build: ./ai_service
+    restart: unless-stopped
     env_file: .env
     environment:
       DATABASE_URL: postgresql://siru_concierge:${CONCIERGE_DB_PASSWORD}@db:5432/${POSTGRES_DB}
@@ -50,6 +52,7 @@ services:
 
   ui:
     build: ./ui
+    restart: unless-stopped
     env_file: .env
     environment:
       AI_SERVICE_URL: http://ai-service:8080

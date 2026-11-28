@@ -220,3 +220,14 @@ async def delete_thread(thread_id: str, customer_id: str) -> dict:
         await conn.execute("DELETE FROM turns WHERE thread_id = %s", (thread_id,))
         await conn.execute("DELETE FROM threads WHERE id = %s", (thread_id,))
         return {"deleted": True, "thread_id": thread_id, "messages": m.rowcount}
+
+
+async def add_visible_card(thread_id: str, turn_id: str, card: dict):
+    """Attach a card shown after the reply was saved to that turn's last message, so a reload shows it too.
+    Only the UI-facing `visible` column changes; the model's transcript is untouched (append-only)."""
+    async with pool().connection() as conn:
+        await conn.execute(
+            """UPDATE thread_messages SET visible = jsonb_set(COALESCE(visible, '{}'::jsonb), '{cards}',
+                   COALESCE(visible->'cards', '[]'::jsonb) || %s::jsonb)
+               WHERE id = (SELECT max(id) FROM thread_messages WHERE thread_id = %s AND turn_id = %s)""",
+            (Jsonb([card]), thread_id, turn_id))

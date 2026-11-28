@@ -30,7 +30,14 @@ _background: set = set()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     await open_pool()
-    await load_policy(force=True)
+    for attempt in range(30):            # the database may still be migrating or resetting
+        try:
+            await load_policy(force=True)
+            break
+        except Exception:  # noqa: BLE001
+            if attempt == 29:
+                raise
+            await asyncio.sleep(2)
     sweeper = asyncio.create_task(resume_orphans())
     yield
     sweeper.cancel()

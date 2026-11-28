@@ -118,7 +118,7 @@ async def main():
             state["slot_id"] = res.data["doctors"][0]["free_slots"][0]["slot_id"]
         if name == "remember" and res.data.get("memory_id"):
             state["memory_id"] = res.data["memory_id"]
-        api_calls = [f"{e['method']} {e['path']} → {e['status']}" for e in c.events if e["type"] == "api"]
+        api_calls = [f"{e['method']} {e['path']} ({e['status']})" for e in c.events if e["type"] == "api"]
         rows.append({"tool": label, "group": t.group, "plane": t.plane, "tap_only": t.requires_tap,
                      "endpoint": res.endpoint or "-", "calls": api_calls, "args": a,
                      "response": json.dumps(res.data, default=str, ensure_ascii=False)[:220],
@@ -140,7 +140,7 @@ async def main():
         md.append(f"| {i} | `{r['tool']}`{' (tap only)' if r['tap_only'] else ''} | {r['group']} / {r['plane']} | "
                   f"{esc('<br>'.join(r['calls']) or r['endpoint'])} | `{esc(json.dumps(r['args'], ensure_ascii=False))}` | "
                   f"{esc(r['response'])} | {esc(', '.join(r['tables']) or '-')} | {r['latency_ms']} ms | "
-                  f"{'✅ pass' if r['pass'] else '❌ FAIL'} — {esc(r['proves'])} |")
+                  f"{'PASS' if r['pass'] else 'FAIL'}: {esc(r['proves'])} |")
     (OUT / "tool_validation_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     fails = [r for r in rows if not r["pass"]]
     print(f"\n{len(rows) - len(fails)}/{len(rows)} pass; report written to {OUT}")

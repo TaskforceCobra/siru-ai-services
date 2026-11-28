@@ -48,5 +48,14 @@ services:
     depends_on:
       mock-siru-api: { condition: service_healthy }
 
+  ui:
+    build: ./ui
+    env_file: .env
+    environment:
+      AI_SERVICE_URL: http://ai-service:8080
+      MOCK_API_URL: http://mock-siru-api:8081
+    ports: ["5173:5173"]
+    depends_on: [ai-service]
+
 volumes:
   pgdata:

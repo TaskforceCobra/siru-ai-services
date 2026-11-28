@@ -178,7 +178,8 @@ textarea { width: 100%; min-height: 72px; padding: 8px 10px; border: 1px solid v
 html, body { overflow-x: hidden; }
 
 .msg-action { align-self: flex-end; border: 0; background: transparent; color: var(--muted); font-size: 11.5px;
-  padding: 0 2px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+  padding: 0 2px; cursor: pointer; opacity: .7; }
 .msg.assistant .msg-action { align-self: flex-start; }
 .msg:hover .msg-action, .msg-action:focus-visible { opacity: 1; }
 .msg-action:hover { color: var(--bad); text-decoration: underline; }
+.msg-action:disabled { opacity: .35; cursor: default; }

@@ -165,6 +165,23 @@ async def profile(customer_id: str = Depends(identity), today: date = Depends(si
     return await fetch(ToolContext(customer_id, today))
 
 
+@app.delete("/v1/concierge/turns/{turn_id}")
+async def delete_turn(turn_id: str, customer_id: str = Depends(identity)):
+    """Delete one exchange (message, reply, cards, trace). Orders and memories are not affected."""
+    res = await threads.delete_turn(turn_id, customer_id)
+    if not res["deleted"]:
+        raise HTTPException(409 if res["reason"] == "turn_running" else 404, res["reason"])
+    return res
+
+
+@app.delete("/v1/concierge/threads/{thread_id}")
+async def delete_thread(thread_id: str, customer_id: str = Depends(identity)):
+    res = await threads.delete_thread(thread_id, customer_id)
+    if not res["deleted"]:
+        raise HTTPException(409 if res["reason"] == "turn_running" else 404, res["reason"])
+    return res
+
+
 @app.get("/v1/concierge/turns/{turn_id}/trace")
 async def turn_trace(turn_id: str, customer_id: str = Depends(identity)):
     t = await threads.get_turn(turn_id)

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Card from './Cards.jsx'
 import Trace from './Trace.jsx'
 import { Camera, Clip, External, Mic, Send, Stop } from './Icons.jsx'
-import { DAYS, fileToB64, getLatency, getMemory, getProfile, getThread, newTurnId, refreshOrder, streamTurn } from './api.js'
+import { DAYS, deleteThread, deleteTurn, fileToB64, getLatency, getMemory, getProfile, getThread, newTurnId, refreshOrder, streamTurn } from './api.js'
 
 const CUSTOMERS = [
   { id: 'priya', label: 'Priya Raman', meta: 'English' },
@@ -56,7 +56,7 @@ export default function App() {
   async function runTurn(body, userText, forceThread) {
     const turnId = body.turn_id || newTurnId()
     const key = turnId + 'assistant'
-    if (userText) setItems((p) => [...p, { key: turnId + 'user', role: 'user', text: userText }])
+    if (userText) setItems((p) => [...p, { key: turnId + 'user', role: 'user', text: userText, turn_id: turnId }])
     setItems((p) => [...p, { key, role: 'assistant', text: '', cards: [], turn_id: turnId }])
     setOrder((o) => [turnId, ...o.filter((x) => x !== turnId)])
     setTraces((t) => ({ ...t, [turnId]: t[turnId] || [] }))
@@ -170,6 +170,27 @@ export default function App() {
       `Prescription photo${m && m.relation !== 'self' ? ` for ${m.name}` : ''}`)
   }
 
+  async function removeTurn(turnId) {
+    if (busy) return
+    if (!window.confirm("Delete this message and SIRU's reply?\n\nThis removes them from the chat and from SIRU's servers. "
+      + 'Orders, payments and bookings already made are not cancelled, and memories are managed separately.')) return
+    const r = await deleteTurn(customer, today, turnId)
+    if (r.ok) {
+      setItems((p) => p.filter((it) => it.turn_id !== turnId))
+      setTraces((t) => { const n = { ...t }; delete n[turnId]; return n })
+      setOrder((o) => o.filter((x) => x !== turnId))
+    } else setStatus(r.status === 409 ? 'That reply is still being written; try again in a moment.' : 'Could not delete that message.')
+  }
+
+  async function removeConversation() {
+    if (busy || !threadId) return
+    if (!window.confirm("Delete this whole conversation from SIRU's servers?\n\n"
+      + 'Orders, payments and bookings are not cancelled, and memories are managed separately.')) return
+    const r = await deleteThread(customer, today, threadId)
+    if (r.ok) newChat()
+    else setStatus('Could not delete the conversation.')
+  }
+
   function newChat() { localStorage.removeItem(storeKey); setItems([]); setTraces({}); setOrder([]); setThreadId(null); runTurn({ kind: 'open' }, null, null) }
 
   const cust = CUSTOMERS.find((c) => c.id === customer)
@@ -204,6 +225,7 @@ export default function App() {
               <span className="small muted">{new Date(today).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
             <div className="spacer" />
             <span className="chip">{profile?.language === 'ta' ? 'Tamil' : 'English'}</span>
+            <button className="btn sm ghost" onClick={removeConversation} disabled={busy || !threadId} title="Delete this conversation">Delete conversation</button>
           </div>
           <div className="chat" ref={scroller}>
             {items.map((it) => (
@@ -211,6 +233,10 @@ export default function App() {
                 {it.text && <div className="bubble">{it.text}</div>}
                 {it.cards?.map((c) => <Card key={c.card_id} card={c} onTap={onTap} busy={busy} />)}
                 {it.error && <div className="inline-error">{it.error}</div>}
+                {it.turn_id && (it.role === 'user' || !items.some((x) => x.turn_id === it.turn_id && x.role === 'user')) && (
+                  <button className="msg-action" onClick={() => removeTurn(it.turn_id)} disabled={busy}
+                    title="Delete this message and SIRU's reply">Delete</button>
+                )}
               </div>
             ))}
             {status && <div className="statusline"><span className="dot" />{status}</div>}

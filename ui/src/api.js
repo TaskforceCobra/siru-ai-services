@@ -59,6 +59,14 @@ export async function getThread(customer, today, threadId) {
   return r.json()
 }
 
+export async function deleteTurn(customer, today, turnId) {
+  return fetch(`/api/v1/concierge/turns/${turnId}`, { method: 'DELETE', headers: headers(customer, today) })
+}
+
+export async function deleteThread(customer, today, threadId) {
+  return fetch(`/api/v1/concierge/threads/${threadId}`, { method: 'DELETE', headers: headers(customer, today) })
+}
+
 export async function getProfile(customer, today) {
   const r = await fetch('/api/v1/concierge/profile', { headers: headers(customer, today) })
   return r.json()

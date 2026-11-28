@@ -184,3 +184,39 @@ async def set_window(thread_id: str, window_start: int, summary: str):
     async with pool().connection() as conn:
         await conn.execute("UPDATE threads SET window_start = %s, summary = %s WHERE id = %s",
                            (window_start, summary, thread_id))
+
+
+async def delete_turn(turn_id: str, customer_id: str) -> dict:
+    """Customer deletes one exchange: its messages, cards and trace events are hard-deleted.
+    Platform records (orders, payments, bookings, prescriptions) are untouched; memories are managed separately.
+    Removing a whole turn keeps user/assistant alternation intact for the next model call."""
+    async with pool().connection() as conn, conn.transaction():
+        t = await (await conn.execute("SELECT * FROM turns WHERE id = %s FOR UPDATE", (turn_id,))).fetchone()
+        if not t or t["customer_id"] != customer_id:
+            return {"deleted": False, "reason": "not_found"}
+        if t["status"] == "running":
+            return {"deleted": False, "reason": "turn_running"}
+        await conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (t["thread_id"],))
+        m = await conn.execute("DELETE FROM thread_messages WHERE turn_id = %s", (turn_id,))
+        c = await conn.execute("DELETE FROM cards WHERE turn_id = %s", (turn_id,))
+        e = await conn.execute("DELETE FROM trace_events WHERE turn_id = %s", (turn_id,))
+        await conn.execute("UPDATE turns SET input = '{\"deleted\": true}'::jsonb WHERE id = %s", (turn_id,))
+        return {"deleted": True, "turn_id": turn_id, "messages": m.rowcount, "cards": c.rowcount, "trace_events": e.rowcount}
+
+
+async def delete_thread(thread_id: str, customer_id: str) -> dict:
+    async with pool().connection() as conn, conn.transaction():
+        th = await (await conn.execute("SELECT * FROM threads WHERE id = %s FOR UPDATE", (thread_id,))).fetchone()
+        if not th or th["customer_id"] != customer_id:
+            return {"deleted": False, "reason": "not_found"}
+        running = await (await conn.execute(
+            "SELECT 1 FROM turns WHERE thread_id = %s AND status = 'running' AND heartbeat_at > now() - interval '30 seconds'",
+            (thread_id,))).fetchone()
+        if running:
+            return {"deleted": False, "reason": "turn_running"}
+        await conn.execute("DELETE FROM trace_events WHERE turn_id IN (SELECT id FROM turns WHERE thread_id = %s)", (thread_id,))
+        await conn.execute("DELETE FROM cards WHERE thread_id = %s", (thread_id,))
+        m = await conn.execute("DELETE FROM thread_messages WHERE thread_id = %s", (thread_id,))
+        await conn.execute("DELETE FROM turns WHERE thread_id = %s", (thread_id,))
+        await conn.execute("DELETE FROM threads WHERE id = %s", (thread_id,))
+        return {"deleted": True, "thread_id": thread_id, "messages": m.rowcount}

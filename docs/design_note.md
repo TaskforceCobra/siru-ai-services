@@ -82,7 +82,7 @@ re-running a step is safe. A background sweeper resumes orphaned turns with no c
    is replayed from the client and cost doesn't grow with conversation length.
 
 **Prompt layout, for caching.** Frozen system prompt (~1.1k tokens), then tool definitions (~3–4k tokens), both
-marked with `cache_control`. Everything that changes (date, profile, memories, safety flags, language) goes in a
+marked with `cache_control`. The tool list is identical on every turn, all groups in registry order, with the route's groups passed as a hint. This is required by Opus 5.5's preserved thinking: each thinking block is bound to the exact system prompt, tools and earlier messages, so changing the tool list per route made the next turn fail. Where history is deliberately shortened, `block_binding.prefix_mismatch_behavior: drop_block` drops stale thinking instead of failing. Everything that changes (date, profile, memories, safety flags, language) goes in a
 mid-conversation `system` message *after* the customer's message, so the cached prefix stays valid across turns
 and customers.
 
@@ -143,6 +143,7 @@ The workers are already stateless: any instance can serve any turn, and a turn s
 - **Logs (N10).** No prescription content or patient identifiers in plain text. Turn inputs are stored redacted
   (kind and lengths only). Tool arguments for prescription and memory writes appear as `[redacted]` in traces.
   Memory audit rows never contain memory text.
+- **Deleting chats.** A customer can delete one exchange or a whole conversation. Messages, cards and trace events (which can hold voice transcripts) are hard-deleted; platform records such as orders are not cancelled, and memories are managed separately.
 - **Prescription images (N11).** This build reads the image in memory and does not store it. In production: put
   it in an India-region object store encrypted with a KMS key per environment, link it to the
   `prescription_uploads` row by id, delete it 30 days after the pharmacist's decision (or on the customer's
